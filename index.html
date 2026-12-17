@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Những Bông Hoa Gửi Đến Cô</title>
+  <!-- Thư viện Supabase CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --pink: #ff7eb3;
+      --blue: #56ccf2;
+      --bg: linear-gradient(135deg, #fff0f6 0%, #e8f7ff 100%);
+      --card: rgba(255, 255, 255, 0.9);
+      --text: #2d3748;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    h1 {
+      margin: 0;
+      background: linear-gradient(90deg, #ec4899, #0ea5e9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-size: 2rem;
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: #fff;
+      font-size: 0.9rem;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+    }
+    .card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(14, 165, 233, 0.08);
+      margin-bottom: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin: 12px 0 6px;
+    }
+    input[type="text"], textarea, input[type="file"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus, textarea:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(86, 204, 242, 0.2);
+    }
+    button {
+      margin-top: 16px;
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, var(--pink), var(--blue));
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s;
+    }
+    button:hover { opacity: 0.95; transform: translateY(-1px); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .tribute-item {
+      background: #fff;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      border-left: 5px solid #ec4899;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.04);
+    }
+    .tribute-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .badge {
+      background: linear-gradient(90deg, #fce7f3, #e0f2fe);
+      color: #be185d;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    audio, video {
+      width: 100%;
+      margin-top: 10px;
+      border-radius: 10px;
+    }
+    .msg-log {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      text-align: center;
+      min-height: 20px;
+    }
+    .time {
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Những Bông Hoa Gửi Đến Cô</h1>
+      <div class="status">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Đang kết nối Supabase Realtime...</span>
+      </div>
+    </header>
+
+    <!-- Form gửi lời nhắn + file âm thanh/video -->
+    <section class="card">
+      <h2 style="margin-top:0;">Gửi Cảm Ơn Và Xin Lỗi</h2>
+      <form id="tributeForm">
+        <label for="senderName">Tên của bạn</label>
+        <input type="text" id="senderName" placeholder="Ví dụ: Nguyễn Minh Anh - 12A1" required />
+
+        <label for="message">Thông điệp</label>
+        <textarea id="message" rows="3" placeholder="Viết lời cảm ơn và xin lỗi gửi đến cô..." required></textarea>
+
+        <label for="mediaFile">File âm thanh hoặc video (MP3, WAV, MP4, WebM...)</label>
+        <input type="file" id="mediaFile" accept="audio/*,video/*" required />
+
+        <button type="submit" id="submitBtn">Gửi & Lưu Trữ Đồng Bộ</button>
+        <div class="msg-log" id="formStatus"></div>
+      </form>
+    </section>
+
+    <!-- Danh sách hiển thị thời gian thực -->
+    <section class="card">
+      <h2 style="margin-top:0;">Cảm Ơn Và Xin Lỗi</h2>
+      <div id="tributeList">
+        <p style="color:#64748b;">Đang tải dữ liệu...</p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // =====================================================
+    // 1. CẤU HÌNH SUPABASE (THAY BẰNG THÔNG TIN CỦA BẠN)
+    // =====================================================
+    const SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
+    const SUPABASE_ANON_KEY = 'YOUR_ANON_PUBLIC_KEY';
+    const BUCKET_NAME = 'tributes-media';
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const form = document.getElementById('tributeForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const formStatus = document.getElementById('formStatus');
+    const tributeList = document.getElementById('tributeList');
+    const statusText = document.getElementById('statusText');
+    const statusDot = document.getElementById('statusDot');
+
+    // Hàm escape HTML để tránh lỗi XSS
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Tạo giao diện cho 1 lời nhắn
+    function createTributeCard(item) {
+      const div = document.createElement('article');
+      div.className = 'tribute-item';
+      div.id = `tribute-${item.id}`;
+
+      const timeStr = new Date(item.created_at).toLocaleString('vi-VN');
+      const mediaHtml = item.media_type === 'video'
+        ? `<video controls preload="metadata" src="${escapeHtml(item.media_url)}"></video>`
+        : `<audio controls preload="metadata" src="${escapeHtml(item.media_url)}"></audio>`;
+
+      div.innerHTML = `
+        <div class="tribute-head">
+          <strong>${escapeHtml(item.sender_name)}</strong>
+          <span class="badge">Cảm Ơn Và Xin Lỗi</span>
+        </div>
+        <p style="margin: 6px 0;">${escapeHtml(item.message)}</p>
+        ${mediaHtml}
+        <div class="time" style="margin-top:8px;">Đã gửi: ${timeStr}</div>
+      `;
+      return div;
+    }
+
+    // =====================================================
+    // 2. TẢI TOÀN BỘ DỮ LIỆU BAN ĐẦU
+    // =====================================================
+    async function loadTributes() {
+      const { data, error } = await supabaseClient
+        .from('tributes')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error(error);
+        tributeList.innerHTML = `<p style="color:#dc2626;">Không thể tải dữ liệu: ${error.message}</p>`;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        tributeList.innerHTML = '<p style="color:#64748b;">Chưa có lời nhắn nào. Hãy là người đầu tiên gửi nhé!</p>';
+        return;
+      }
+
+      tributeList.innerHTML = '';
+      data.forEach(item => {
+        tributeList.appendChild(createTributeCard(item));
+      });
+    }
+
+    // =====================================================
+    // 3. UPLOAD FILE & LƯU VÀO DATABASE
+    // =====================================================
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const senderName = document.getElementById('senderName').value.trim();
+      const message = document.getElementById('message').value.trim();
+      const file = document.getElementById('mediaFile').files[0];
+
+      if (!file) return;
+
+      submitBtn.disabled = true;
+      formStatus.style.color = '#0284c7';
+      formStatus.textContent = 'Đang tải file lên Supabase Storage...';
+
+      try {
+        // Tạo tên file duy nhất tránh bị trùng
+        const ext = file.name.split('.').pop();
+        const uniquePath = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+        const mediaType = file.type.startsWith('video/') ? 'video' : 'audio';
+
+        // Bước A: Upload file vào Storage
+        const { error: uploadError } = await supabaseClient.storage
+          .from(BUCKET_NAME)
+          .upload(uniquePath, file, {
+            cacheControl: '3600',
+            upsert: false
+          });
+
+        if (uploadError) throw uploadError;
+
+        // Bước B: Lấy đường dẫn công khai (Public URL)
+        const { data: urlData } = supabaseClient.storage
+          .from(BUCKET_NAME)
+          .getPublicUrl(uniquePath);
+
+        const publicUrl = urlData.publicUrl;
+
+        // Bước C: Lưu thông tin vào bảng tributes
+        const { error: insertError } = await supabaseClient
+          .from('tributes')
+          .insert([{
+            sender_name: senderName,
+            message: message,
+            media_url: publicUrl,
+            media_type: mediaType,
+            file_name: file.name
+          }]);
+
+        if (insertError) throw insertError;
+
+        form.reset();
+        formStatus.style.color = '#059669';
+        formStatus.textContent = 'Đã gửi thành công! Mọi người đều sẽ thấy ngay lập tức.';
+      } catch (err) {
+        console.error(err);
+        formStatus.style.color = '#dc2626';
+        formStatus.textContent = 'Lỗi: ' + (err.message || 'Không thể tải file lên.');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    // =====================================================
+    // 4. LẮNG NGHE CẬP NHẬT THỜI GIAN THỰC (REALTIME)
+    // =====================================================
+    function subscribeRealtime() {
+      supabaseClient
+        .channel('public:tributes')
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'tributes' },
+          (payload) => {
+            const newItem = payload.new;
+            // Tránh hiển thị trùng
+            if (document.getElementById(`tribute-${newItem.id}`)) return;
+            // Xóa dòng chữ "Chưa có lời nhắn nào" nếu có
+            if (tributeList.querySelector('p')) {
+              tributeList.innerHTML = '';
+            }
+            tributeList.prepend(createTributeCard(newItem));
+          }
+        )
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            statusDot.style.background = '#10b981';
+            statusText.textContent = 'Đã kết nối Realtime (Tự động đồng bộ mọi máy)';
+          } else if (status === 'CHANNEL_ERROR') {
+            statusDot.style.background = '#ef4444';
+            statusText.textContent = 'Lỗi kết nối Realtime';
+          }
+        });
+    }
+
+    // Khởi chạy
+    loadTributes();
+    subscribeRealtime();
+  </script>
+</body>
+</html>
